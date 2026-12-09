@@ -223,7 +223,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 var SIAO_URL = 'https://script.google.com/macros/s/AKfycbxVD-fA9AfnvC4zVT3PoMMf5kHHdRf-VSDOigV7AxvOiRGROuBHD7zJy4Ganwto0ikt/exec';
 // Modo PRUEBA: abrir la app con ?siao=dev usa la implementación de PRUEBA de SIAO ("Prueba app campo"), separada de la /exec
 // de producción. Para que tome cambios nuevos: Implementar → Administrar implementaciones → Prueba app campo → Nueva versión.
-var SIAO_DEV = 'https://script.google.com/macros/s/AKfycbw8GoUdWc23QXpvp5j-g-d4e7OYV4qXDS_LnmL8BsLCN6ANPT8cu2gOUbnJMheHEMKW/exec';
+// 9-dic: implementación ÚNICA. ?siao=dev queda por compatibilidad de links pero apunta a la misma (antes: "Prueba app campo 2" AKfycbw8GoUd…).
+var SIAO_DEV = SIAO_URL;
 var MODO_PRUEBA = /[?&]siao=dev\b/.test(location.search);
 if (MODO_PRUEBA) SIAO_URL = SIAO_DEV;
 
