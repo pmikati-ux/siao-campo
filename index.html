@@ -126,7 +126,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <div class="check-field">
       <input type="checkbox" id="lluvia" onchange="toggleLluvia()"><label for="lluvia">Día de lluvia</label>
     </div>
-    <div id="lluvia-hint" style="display:none;font-size:12px;color:#888;margin:-2px 0 4px 2px">Si no se trabajó por lluvia, registralo abajo (0 personas). Si igual se trabajó, seguí con «Continuar».</div>
+    <div id="lluvia-hint" style="display:none;font-size:12px;color:#888;margin:-2px 0 4px 2px">Día sin trabajo por lluvia: se registra sin personas ni actividades. Si ese día ya tiene avance cargado, la lluvia no se toma.</div>
     <div class="field">
       <label>Observaciones</label>
       <textarea id="observaciones" placeholder="Novedades, decisiones, consultas..."></textarea>
@@ -135,8 +135,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   <div class="card" id="rubros-card">
     <div class="card-header"><div><h2>Rubros trabajados hoy *</h2><p>Seleccioná uno o más</p></div></div>
   </div>
-  <button class="btn btn-primary" onclick="goToStep2()">Continuar →</button>
-  <button class="btn btn-secondary" id="btn-lluvia" style="display:none;margin-top:8px" onclick="enviarDiaLluvia()">🌧 Registrar día de lluvia (no se trabajó)</button>
+  <button class="btn btn-primary" id="btn-continuar" onclick="continuarS1()">Continuar →</button>
   <button class="btn btn-secondary" style="margin-top:8px" onclick="history.back()">← Cambiar obra</button>
 </div>
 
@@ -786,22 +785,31 @@ function send() {
     show('s4');
     document.getElementById('smsg').textContent =
       fecha + ' — ' + d.responsable + ' · ' + d.personas + ' personas en obra';
-    if (res && res.aviso) appAviso(res.aviso, 'Día de lluvia no tomado');
+    if (res && res.aviso) { _avisoS4(res.aviso); appAviso(res.aviso, 'Día de lluvia no tomado'); }
   });
 }
 
 // ── DÍA DE LLUVIA (sin actividad) ──
+// 9-dic: el tilde «Día de lluvia» = no se trabajó → anula Personas y Rubros, y el botón principal registra la lluvia.
 function toggleLluvia() {
   var on = document.getElementById('lluvia').checked;
-  var btn = document.getElementById('btn-lluvia');
+  var pe = document.getElementById('personas'), rc = document.getElementById('rubros-card'), bt = document.getElementById('btn-continuar');
   var hint = document.getElementById('lluvia-hint');
-  if (btn) btn.style.display = on ? 'block' : 'none';
+  if (pe) { if (on) pe.value = ''; pe.disabled = on; pe.style.opacity = on ? '.45' : ''; }
+  if (rc) rc.style.display = on ? 'none' : '';
+  if (bt) bt.textContent = on ? '🌧 Registrar día de lluvia' : 'Continuar →';
   if (hint) hint.style.display = on ? 'block' : 'none';
+}
+function continuarS1() { if (document.getElementById('lluvia').checked) enviarDiaLluvia(); else goToStep2(); }
+function _avisoS4(t) {   // el aviso queda también escrito en la pantalla de confirmación
+  var p = document.getElementById('smsg'); if (!p || !t) return;
+  p.innerHTML = p.textContent.replace(/[&<>]/g, function(c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]; }) +
+    '<br><span style="display:inline-block;margin-top:10px;color:#B7791F;font-weight:600">⚠ ' + t.replace(/[&<>]/g, function(c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]; }) + '</span>';
 }
 function enviarDiaLluvia() {
   if (!document.getElementById('fechaVisita').value) { appAviso('Elegí la fecha del relevamiento'); return; }
   if (!document.getElementById('responsable').value) { appAviso('Completá el Responsable'); return; }
-  if (!enviarDiaLluvia._ok) { appConfirmar('¿Registrar este día como DÍA DE LLUVIA sin actividad (no se trabajó)?\nSe registra con 0 personas y corre el cronograma un día.',
+  if (!enviarDiaLluvia._ok) { appConfirmar('¿Registrar este día como DÍA DE LLUVIA sin actividad (no se trabajó)?\nSe registra sin personas y extiende el plazo un día hábil. Si ese día ya tiene avance cargado, la lluvia no se toma.',
       function() { enviarDiaLluvia._ok = true; try { enviarDiaLluvia(); } finally { enviarDiaLluvia._ok = false; } }, { titulo: 'Día de lluvia', ok: 'Registrar' }); return; }
   if (_sent) return;
   _sent = true;
@@ -839,6 +847,7 @@ function resetForm() {
   document.querySelectorAll('input[type=checkbox]').forEach(function(e) { e.checked = false; });
   document.getElementById('observaciones').value = '';
   state.activeFields = [];
+  toggleLluvia();
   _sent = false;
   APP.relObra = ''; PG.m = null; GR.m = null;   // el avance cambió: pagos y gráficos se recargan al abrirlos
   appTab('rel');
