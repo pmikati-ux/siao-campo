@@ -1252,7 +1252,8 @@ function grRender() {
     '<div style="position:relative;height:320px;padding:.5rem .6rem .8rem"><canvas id="gr-evo"></canvas></div>' +
     '<div style="font-size:10.5px;color:#888;padding:0 1rem .8rem">Arriba de cada punto: desvío acumulado contra el plan (+ demora / − ahorro). Abajo: cambio contra el relevamiento anterior (▲ empeoró / ▼ recuperó).' +
     (m.lluvia && m.lluvia.dias ? ' Fin permitido: el plazo se extiende 1 día hábil por cada día de lluvia; si el fin estimado queda por encima, la diferencia es atribuible al constructor.' : '') +
-    (m.serie.length < 3 ? ' La curva se completa con cada relevamiento nuevo.' : '') + '</div></div>' + _grLluviaCard(m);
+    (m.serie.length < 3 ? ' La curva se completa con cada relevamiento nuevo.' : '') +
+    (m.pendientes ? ' <b style="color:#B7791F">Completando el historial: faltan ' + m.pendientes + ' fecha' + (m.pendientes === 1 ? '' : 's') + ' (se suman al volver a abrir Gráficos).</b>' : '') + '</div></div>' + _grLluviaCard(m);
   // 2) actividades
   var meses = {}; m.actividades.forEach(function(a) { if (a.ini) meses[a.ini.slice(0, 7)] = 1; });
   var MN = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
