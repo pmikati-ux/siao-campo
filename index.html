@@ -1240,7 +1240,7 @@ function grRender() {
   var m = GR.m, h = '';
   var col = m.desvio > 0 ? GR_ROJO : m.desvio < 0 ? GR_VERDE : '#555';
   h += '<div style="display:flex;gap:6px;flex-wrap:wrap;background:#111;border-radius:10px;padding:8px;margin:1rem 1rem .5rem">' +
-    _grKpi(_grF(m.finInicial, 1), 'Fin inicial') + _grKpi(_grF(m.finEstimado, 1), 'Fin estimado hoy', col) +
+    _grKpi(_grF(m.finInicial, 1), 'Fin inicial') + _grKpi(_grF(m.finEstimado, 1), m.corte ? 'Fin estimado (al ' + _grF(m.corte) + ')' : 'Fin estimado', col) +
     _grKpi(_grSgn(m.desvio), m.desvio > 0 ? 'Días de demora' : m.desvio < 0 ? 'Días de ahorro' : 'En fecha', col) + _grKpi(m.registros != null ? m.registros : m.relevamientos, 'Actividades relevadas') + _grKpi(m.relevamientos, m.relevamientos === 1 ? 'Día relevado' : 'Días relevados') + _grKpiLluvia(m) + '</div>';
   // 1) evolución
   h += '<div class="card"><div class="card-header"><div><h2>Evolución del fin de obra</h2><p>Un punto por relevamiento · días hábiles</p></div></div>' +
@@ -1309,7 +1309,7 @@ function grEvo() {
     if (hayLlu) { x.textAlign = 'center'; x.font = '13px sans-serif'; me.data.forEach(function(p, i) { if (S[i].diaLluvia) x.fillText('💧', p.x, ca.bottom - 4); }); }
     x.textAlign = 'left'; x.font = '11px sans-serif'; x.fillStyle = '#888'; x.fillText('Fin inicial ' + _grF(m.finInicial, 1), ca.left + 4, y0 + 15);
     var lp = me.data[me.data.length - 1]; x.textAlign = 'right'; x.font = '600 11px sans-serif'; x.fillStyle = m.desvio > 0 ? GR_ROJO : m.desvio < 0 ? GR_VERDE : '#666';
-    x.fillText('Estimado hoy ' + _grF(m.finEstimado, 1), ca.right - 2, ca.top - 4); x.restore(); } };
+    x.fillText('Estimado ' + _grF(m.finEstimado, 1) + (m.corte ? ' (al ' + _grF(m.corte) + ')' : ''), ca.right - 2, ca.top - 4); x.restore(); } };
   if (GR.ch.evo) GR.ch.evo.destroy();
   GR.ch.evo = new Chart(document.getElementById('gr-evo'), { data: { labels: S.map(function(s) { return s.inicio ? 'Inicio' : _grF(s.fecha); }), datasets: [
       { type: 'bar', label: 'Personas plan', data: S.map(function(s) { return s.persPlan; }), backgroundColor: '#b4b2a9', borderRadius: 4, barThickness: 8, yAxisID: 'y2', order: 3 },
@@ -1325,7 +1325,7 @@ function grEvo() {
         if (c.datasetIndex === 4) return ' Fin permitido ' + _grF(S[c.dataIndex].finPermitido, 1) + ' (' + (S[c.dataIndex].lluvia || 0) + ' d de lluvia)';
         var i = c.dataIndex, d = i ? dv[i] - dv[i - 1] : 0, ll = S[i].lluvia || 0;
         return [' Fin estimado ' + _grF(S[i].finEst, 1), ' Acumulado ' + _grSgn(dv[i]) + ' vs plan', i ? (' En este tramo ' + (d > 0 ? 'empeoró ' + d + 'd' : d < 0 ? 'recuperó ' + (-d) + 'd' : 'sin cambio')) : '',
-          hayLlu ? (' Lluvia ' + ll + 'd · constructor ' + _grSgn(dv[i] - ll)) : '', S[i].diaLluvia ? ' 💧 Día de lluvia' : ''].filter(String);
+          hayLlu ? (' Lluvia ' + ll + 'd · constructor ' + _grSgn(dv[i] - ll)) : '', S[i].diaLluvia ? ' 💧 Día de lluvia' : '', S[i].sinFoto ? ' (sin avance ese día: se muestra el último fin estimado conocido)' : ''].filter(String);
       } } } },
       scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } },
         y: { position: 'left', min: yMin, max: yMax, grid: { color: '#eee' }, ticks: { font: { size: 10 }, callback: function(v) { return v >= lo - 1 ? fdate(v) : ''; } } },
