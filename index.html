@@ -1053,13 +1053,17 @@ function pgRender() {
       (est ? ' <span style="font-size:10.5px;color:#fff;background:' + estCol + ';border-radius:8px;padding:1px 7px;margin-left:6px">' + est + '</span>' : '') +
       (cert && esAct ? ' <a href="javascript:void(0)" onclick="event.stopPropagation();pgCuotaCompleta(' + p.n + ')" style="font-size:10.5px;color:#F5C400;margin-left:8px">pagar cuota completa a cuenta…</a>' : '') + '</td></tr>';
     var filas = [];
-    p.items.forEach(function(i) {
-      var a = info[i.cod] || { cod:i.cod }, hecho = Math.min(1, (i.pctCert || 0) + _pgNuevo(i)), c = i.valor * hecho, pend = Math.max(0, i.valor - c);
+    // 11-dic · período sin actividades asignadas (pago fuera de las fechas de obra, etc.): una sola fila con su cuota, se aprueba entera
+    var items = p.items;
+    if (p.sinAct) items = [{ cod: '', tramo: p.n, nombre: 'Pago sin actividades asignadas', valor: p.monto, dias: 0, diasTotal: '', sin: true,
+      pctSug: 1, pctCert: p.cerrado ? 1 : (p.monto ? (p.pagSin || 0) / p.monto : 0), pctPag: p.monto ? (p.pagSin || 0) / p.monto : 0 }];
+    items.forEach(function(i) {
+      var a = i.sin ? { cod: '—', nombre: i.nombre, rubroNom: 'Se aprueba entero (sin avance que medir)', avance: (p.cerrado ? 100 : 0) } : (info[i.cod] || { cod:i.cod }), hecho = i.sin ? (i.pctCert || 0) : Math.min(1, (i.pctCert || 0) + _pgNuevo(i)), c = i.valor * hecho, pend = Math.max(0, i.valor - c);
       var cta = i.valor * Math.max(0, _pgPag(i) - hecho);
       tot += i.valor; conf += c; aCuentaTot += cta;
       var key = i.cod + '|' + i.tramo, s = null;
       if (cert && act && !p.cerrado || (cert && act && _pgNuevo(i) > 0.0005)) {
-        var puede = (tipo === 'periodo') || _pgNuevo(i) > 0.0005;
+        var puede = (tipo === 'periodo') || (!i.sin && _pgNuevo(i) > 0.0005);   // el pago sin actividades solo se aprueba en su propio período
         if (puede && PG.sel[key] == null) PG.sel[key] = { on: (tipo !== 'adelantada' && _pgEfectivo(i, 'relevado') > 0), modo: 'relevado', tipo: tipo, item: i };
         s = puede ? PG.sel[key] : null; if (s) s.item = i;
       }
