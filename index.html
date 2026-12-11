@@ -786,7 +786,9 @@ function send() {
     show('s4');
     document.getElementById('smsg').textContent =
       fecha + ' — ' + d.responsable + ' · ' + d.personas + ' personas en obra';
-    if (res && res.aviso) { _avisoS4(res.aviso); appAviso(res.aviso, 'Día de lluvia no tomado'); }
+    // 11-dic: además del aviso de lluvia, el aviso de fin de obra después del último pago del constructor
+    var avs = []; if (res && res.aviso) avs.push(res.aviso); if (res && res.alertaPagos) avs.push(res.alertaPagos);
+    if (avs.length) { _avisoS4(avs.join(' · ')); appAviso(avs.join('\n\n'), (res.aviso && res.alertaPagos) ? 'Avisos' : (res.aviso ? 'Día de lluvia no tomado' : 'Fin de obra después del último pago')); }
   });
 }
 
