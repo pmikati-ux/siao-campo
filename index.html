@@ -297,7 +297,15 @@ function loadConfig() {
     state.obras = res.obras || [];
     document.getElementById('header-title').textContent = 'SIAO · Obra';
     var ses = null; try { ses = JSON.parse(localStorage.getItem('siao_app_ses') || 'null'); } catch (e) {}
-    if (PG.tok && ses) { appPostLogin(ses); return; }
+    if (PG.tok && ses) {   // 11-dic: revalida la sesión guardada → obras y perfil al día (obras nuevas / borradas)
+      jsonp(SIAO_URL + '?relapi=sesion&token=' + encodeURIComponent(PG.tok), function(e2, s2) {
+        if (!e2 && s2 && s2.ok) { ses = { usuario: s2.usuario, nombre: s2.nombre, perfil: s2.perfil, obras: s2.obras || [], all: !!s2.all, menus: s2.menus || [] };
+          try { localStorage.setItem('siao_app_ses', JSON.stringify(ses)); } catch (e) {} appPostLogin(ses); return; }
+        if (s2 && s2.ok === false) { try { localStorage.removeItem('siao_app_ses'); } catch (e) {} PG.tok = ''; document.getElementById('header-sub').textContent = 'Ingresá con tu usuario'; show('s-login'); return; }
+        appPostLogin(ses);   // sin conexión al validar: usa la guardada
+      });
+      return;
+    }
     document.getElementById('header-sub').textContent = 'Ingresá con tu usuario';
     show('s-login');
   });
@@ -913,7 +921,6 @@ function appTabsPaint() {
 function appPostLogin(ses) {
   APP.ses = ses; PG.perfil = String(ses.perfil || '').toLowerCase(); PG.usuario = ses.nombre || ses.usuario || '';
   var mis = ses.all ? state.obras : state.obras.filter(function(o) { return (ses.obras || []).indexOf(String(o.id)) >= 0; });
-  (ses.obras || []).forEach(function(id) { if (!ses.all && !mis.some(function(o) { return String(o.id) === String(id); })) mis.push({ id: id, label: id }); });
   APP.obras = mis;
   if (!mis.length) { document.getElementById('error-msg').textContent = 'Tu usuario no tiene obras asignadas. Pedí acceso al administrador.'; show('s-error'); return; }
   if (mis.length === 1) { appEntrarObra(mis[0].id); return; }
