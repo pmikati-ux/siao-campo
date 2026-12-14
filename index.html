@@ -331,7 +331,8 @@ function loadObra(obra, label) {
     var _ab = document.getElementById('rel-adel'); if (_ab) _ab.innerHTML = '';
     state.actividades  = (res.actividades || []).map(function(a) {
       return { codigo: a.cod, rubro: a.rubro, subrubro: a.subrubro || '', nombre: a.nombre,
-               unidad: a.unidad, total: a.total, referencia: a.referencia || '' };
+               unidad: a.unidad, total: a.total, referencia: a.referencia || '',
+               etapas: a.etapas || [], etapasHechas: a.etapasHechas || [] };   // 14-dic: unidad discreta "etapas" (nombres + cumplidas)
     });
     // acumulado por actividad → mapa cod_XXX (lo usa buildStep2)
     state.acumulados = {};
@@ -487,7 +488,9 @@ function buildStep2() {
           persHtml  = '';
         } else {
           var isDiscreta = discretaSet[act.unidad.toLowerCase()];
-          if (isDiscreta) {
+          if (isDiscreta && (act.etapas || []).length) {   // 14-dic: lista de etapas con nombre (total 1 = Hecho / Pendiente)
+            inputHtml = _etapasHtml(act, fieldId, acum, total);
+          } else if (isDiscreta) {
             var maxOpts = saldo > 0 ? saldo : (total || 10);
             inputHtml = '<select id="' + fieldId + '" onchange="updateCounter()"><option value="">—</option>';
             for (var i = 1; i <= maxOpts; i++) inputHtml += '<option>' + i + '</option>';
@@ -504,7 +507,7 @@ function buildStep2() {
             '</div>';
         }
 
-        var refHtml = (!isCompleto && act.referencia)
+        var refHtml = (!isCompleto && act.referencia && !(isDiscretaRef(act)))
           ? '<div class="ref">' + act.referencia + '</div>' : '';
 
         // selector de personas que trabajaron en esta actividad (MO por persona + jornada) — opcional
@@ -586,6 +589,30 @@ function relMarcarAdel() {
 }
 
 // ── VALIDACIONES ──
+// ── 14-dic · Etapas (avance por partes): checklist con los nombres; las ya cumplidas quedan tildadas y bloqueadas ──
+function isDiscretaRef(act) { return !!(discretaSet[String(act.unidad || '').toLowerCase()] && (act.etapas || []).length); }
+function _etapasHtml(act, fieldId, acum, total) {
+  var nombres = act.etapas || [], hechas = act.etapasHechas || [], sinDet = Math.max(0, Math.round(acum) - hechas.length);
+  var esc = function(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function(c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+  var h = '<input type="hidden" id="' + fieldId + '" value=""><input type="hidden" id="et_' + act.codigo + '" value="">';
+  h += '<div class="etapas" data-cod="' + act.codigo + '" data-max="' + Math.max(0, total - acum) + '" style="display:flex;flex-direction:column;gap:4px;flex:1">';
+  if (total === 1) {
+    h += '<label style="display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer"><input type="checkbox" onchange="etapaToggle(this)" value="' + esc(nombres[0] || 'Hecho') + '"> <span>Hecho</span> <span style="color:#999;font-size:12px">(sin tildar = pendiente)</span></label>';
+  } else {
+    nombres.forEach(function(n, k) { var ok = hechas.indexOf(n) >= 0;
+      h += '<label style="display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:' + (ok ? 'default' : 'pointer') + ';' + (ok ? 'color:#888' : '') + '"><input type="checkbox" ' + (ok ? 'checked disabled' : 'onchange="etapaToggle(this)"') + ' value="' + esc(n) + '"> <span>' + (k + 1) + '. ' + esc(n) + (ok ? ' ✓' : '') + '</span></label>'; });
+    if (sinDet > 0) h += '<div style="font-size:11.5px;color:#854F0B">' + sinDet + ' cumplida(s) en relevamientos anteriores sin detalle: tildá solo las nuevas.</div>';
+  }
+  return h + '</div>';
+}
+function etapaToggle(cb) {
+  var box = cb.closest('.etapas'), cod = box.getAttribute('data-cod'), max = parseFloat(box.getAttribute('data-max')) || 0;
+  var sel = [].slice.call(box.querySelectorAll('input[type=checkbox]:not([disabled]):checked'));
+  if (max > 0 && sel.length > max) { cb.checked = false; appAviso('Solo quedan ' + max + ' etapa(s) por cumplir en esta actividad.'); sel = sel.filter(function(x) { return x !== cb; }); }
+  document.getElementById('cod_' + cod).value = sel.length ? String(sel.length) : '';
+  document.getElementById('et_' + cod).value = sel.map(function(x) { return x.value; }).join('|');
+  updateCounter();
+}
 function validateMax(input, max) {
   if (max > 0 && parseFloat(input.value) > max) {
     input.value = max;
@@ -772,6 +799,7 @@ function send() {
     var pEl = document.getElementById(f.persId);
     if (fEl && fEl.value) {
       d[f.fieldId] = fEl.value;          // cod_XXX
+      var etEl = document.getElementById('et_' + f.codigo); if (etEl && etEl.value) d['et_' + f.codigo] = etEl.value;   // 14-dic: nombres de etapas cumplidas
       d[f.persId]  = pEl ? (pEl.value || '') : '';  // pXXX
       // mano de obra por persona: mo_<cod> = "ID:jor;ID:jor"
       var moDiv = document.getElementById('mo_' + f.codigo);
