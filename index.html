@@ -323,7 +323,8 @@ function elegirObra() {
 function loadObra(obra, label) {
   show('s0');
   document.getElementById('pb').style.width = '20%';
-  jsonp(SIAO_URL + '?relapi=config&obra=' + encodeURIComponent(obra), function(err, res) {
+  var _fr = state.fresh ? '&fresh=1' : ''; state.fresh = false;
+  jsonp(SIAO_URL + '?relapi=config&obra=' + encodeURIComponent(obra) + _fr, function(err, res) {
     if (err || !res || !res.ok) { document.getElementById('error-msg').textContent = (res && res.msg) || 'No pude cargar la obra.'; show('s-error'); return; }
 
     state.responsables = (res.responsables || []).map(function(n) { return { nombre: n, estado: 'activo' }; });
@@ -981,7 +982,7 @@ function appEntrarObra(obra) {
 }
 var APP_TTL = 60000;   // los datos de cada tab se recargan si tienen más de 1 minuto (p. ej. si en SIAO se aplicó el avance)
 function _appFresco(ts) { return ts && (Date.now() - ts) < APP_TTL; }
-function appRefrescar() { PG.m = null; GR.m = null; if (APP.tab === 'rel') APP.relObra = ''; appTab(APP.tab); }
+function appRefrescar() { PG.m = null; GR.m = null; if (APP.tab === 'rel') { APP.relObra = ''; state.fresh = true; } appTab(APP.tab); }   // 14-dic: ↻ en Relevamiento trae la config sin caché
 function _appObraLabel() { return ((APP.obras || []).find(function(o) { return String(o.id) === String(state.obra); }) || {}).label || state.obra; }
 function appTab(k) {
   APP.tab = k; appTabsPaint(); pgCerrarCert();
