@@ -488,6 +488,7 @@ function buildStep2() {
           persHtml  = '';
         } else {
           var isDiscreta = discretaSet[act.unidad.toLowerCase()];
+          if (isDiscreta && !(act.etapas || []).length) act.etapas = _etapasDeRef(act);   // respaldo: nombres desde la referencia
           if (isDiscreta && (act.etapas || []).length) {   // 14-dic: lista de etapas con nombre (total 1 = Hecho / Pendiente)
             inputHtml = _etapasHtml(act, fieldId, acum, total);
           } else if (isDiscreta) {
@@ -589,6 +590,17 @@ function relMarcarAdel() {
 }
 
 // ── VALIDACIONES ──
+// nombres de etapas desde la referencia (respaldo si el servidor no los manda): "1.Cocina 2.Baño" o separados por ';'
+function _etapasDeRef(a) {
+  if (!discretaSet[String(a.unidad || '').toLowerCase()]) return [];
+  var n = Math.round(Number(a.total) || 0); if (!(n >= 1 && n <= 60)) return [];
+  var s = String(a.referencia || ''), nombres = [];
+  var m = s.match(/(?:^|[\s:;,])(\d{1,2})\s*[.\-)]\s*/g);
+  if (m && m.length >= 2) { var p = s.split(/(?:^|[\s:;,])\d{1,2}\s*[.\-)]\s*/); p.shift(); nombres = p.map(function(x) { return String(x).replace(/[\s;,.]+$/, '').trim(); }).filter(String); }
+  else if (/[;\n]/.test(s)) nombres = s.split(/[;\n]/).map(function(x) { return x.replace(/^\s*(hitos?|etapas?)\s*:\s*/i, '').trim(); }).filter(String);
+  var out = []; for (var k = 0; k < n; k++) out.push(nombres[k] || (n === 1 ? 'Hecho' : 'Etapa ' + (k + 1)));
+  return out;
+}
 // ── 14-dic · Etapas (avance por partes): checklist con los nombres; las ya cumplidas quedan tildadas y bloqueadas ──
 function isDiscretaRef(act) { return !!(discretaSet[String(act.unidad || '').toLowerCase()] && (act.etapas || []).length); }
 function _etapasHtml(act, fieldId, acum, total) {
